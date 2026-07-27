@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inventory-scanner"
+version = "0.1.0"
+description = "Decode Data Matrix symbols from photos"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+opencv = ["opencv-contrib-python"]
+datamatrix = ["zxing-cpp", "Pillow", "numpy"]
+
+[tool.setuptools]
+packages = ["inventory_scanner"]
