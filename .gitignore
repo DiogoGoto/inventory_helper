@@ -1,0 +1,7 @@
+data/
+.vscode/
+.venv/
+__pycache__/
+.env
+inventory_scanner.egg-info/
+*.json
