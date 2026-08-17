@@ -1,7 +1,5 @@
 requests
 python-dotenv
 pyserial
-PySimpleGUI
-gspread
-google-auth
-pandas
+PySide6
+openpyxl

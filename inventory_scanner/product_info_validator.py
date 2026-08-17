@@ -3,8 +3,7 @@ import shutil
 import logging
 import pandas as pd
 from pathlib import Path
-from inventory_scanner.gsheets_integration import build_digikey_product_info
-from inventory_scanner.info_requester import Category, DigiKeyParameter, DigiKeyProductInfo
+from inventory_scanner.info_requester import Category, DigiKeyParameter, DigiKeyProductInfo, build_digikey_product_info
 from inventory_scanner.photo_scanner import DigiKeyBarcodeData, expand_input_paths
 
 def load_product_info_from_json(file_path: Path) -> tuple[DigiKeyBarcodeData | None, DigiKeyProductInfo | None]:

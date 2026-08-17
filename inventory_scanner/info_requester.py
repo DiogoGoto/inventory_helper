@@ -229,6 +229,20 @@ def convert_parameter_to_numerical(parameter: DigiKeyParameter) -> float | None:
         return None
 
 
+def build_digikey_product_info(product_info: dict) -> DigiKeyProductInfo:
+    parameters = [DigiKeyParameter(**param) for param in product_info.get("parameters", [])]
+    category = Category(**product_info.get("category", {})) if product_info.get("category") else None
+    return DigiKeyProductInfo(
+        digi_key_part_number=product_info.get("digi_key_part_number", ""),
+        manufacturer_product_number=product_info.get("manufacturer_product_number", ""),
+        product_url=product_info.get("product_url", ""),
+        datasheet_url=product_info.get("datasheet_url", ""),
+        photo_url=product_info.get("photo_url", ""),
+        category=category,
+        parameters=parameters,
+    )
+
+
 class ArgsNamespace(argparse.Namespace):
     input_path: list[Path]
     env_path: Path
