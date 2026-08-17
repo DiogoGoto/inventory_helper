@@ -5,8 +5,3 @@ PySimpleGUI
 gspread
 google-auth
 pandas
-Pillow
-numpy
-zxing-cpp
-opencv-contrib-python
-pylibdmtx

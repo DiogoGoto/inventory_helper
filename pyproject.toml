@@ -5,13 +5,17 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "inventory-scanner"
 version = "0.1.0"
-description = "Decode Data Matrix symbols from photos"
+description = "Decode DigiKey Data Matrix barcodes and look up product info"
 requires-python = ">=3.10"
-dependencies = []
-
-[project.optional-dependencies]
-opencv = ["opencv-contrib-python"]
-datamatrix = ["zxing-cpp", "Pillow", "numpy"]
+dependencies = [
+    "requests",
+    "python-dotenv",
+    "pyserial",
+    "PySimpleGUI",
+    "gspread",
+    "google-auth",
+    "pandas",
+]
 
 [tool.setuptools]
 packages = ["inventory_scanner"]

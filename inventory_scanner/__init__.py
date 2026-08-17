@@ -1,5 +1,5 @@
 """Inventory Scanner package."""
 
-from inventory_scanner.photo_scanner import DataMatrixResult, DigiKeyBarcodeData, decode_datamatrix_from_photo
+from inventory_scanner.photo_scanner import DigiKeyBarcodeData
 
-__all__ = ["DataMatrixResult", "DigiKeyBarcodeData", "decode_datamatrix_from_photo", "run_scanner"]
+__all__ = ["DigiKeyBarcodeData", "run_scanner"]
