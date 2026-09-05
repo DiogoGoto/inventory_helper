@@ -10,6 +10,25 @@ from typing import Any
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "inventory.db"
 
+_UNPRINTABLE_TRANSLATION = {c: " " for c in range(0x00, 0x20)}
+_UNPRINTABLE_TRANSLATION[0x7F] = " "
+
+
+def _sanitize_text(value: str) -> str:
+    """Strip control characters so no non-printable chars reach the DB."""
+    return value.translate(_UNPRINTABLE_TRANSLATION)
+
+
+def _sanitize_json_value(value: Any) -> Any:
+    """Recursively strip control characters from JSON-able values."""
+    if isinstance(value, str):
+        return _sanitize_text(value)
+    if isinstance(value, dict):
+        return {k: _sanitize_json_value(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_json_value(v) for v in value]
+    return value
+
 
 class Database:
     def __init__(self, db_path: Path | str | None = None) -> None:
@@ -61,32 +80,66 @@ class Database:
         self._conn().commit()
 
     # -- CRUD ----------------------------------------------------------------
+    @staticmethod
+    def _resolve_part_number(
+        product_info: dict[str, Any],
+        barcode_data: Any,
+        raw_text: str,
+    ) -> str:
+        def _clean(value: Any) -> str:
+            value = value or ""
+            s = str(value)
+            if not s or s.startswith("[)") or "\x1d" in s:
+                return ""
+            return s
+
+        pi = product_info or {}
+
+        name = _clean(pi.get("manufacturer_product_number"))
+        if not name and barcode_data is not None:
+            name = _clean(getattr(barcode_data, "supplier_part_number", ""))
+        if not name:
+            name = _clean(pi.get("digi_key_part_number"))
+        if not name and barcode_data is not None:
+            name = _clean(getattr(barcode_data, "digikey_part_number", ""))
+        if not name and barcode_data is not None:
+            name = _clean(getattr(barcode_data, "customer_part_number", ""))
+        return name or raw_text
+
     def save_scan(
         self,
         raw_text: str,
         provider: str,
         barcode_data: Any,
         product_info: dict[str, Any],
+        timestamp: str | None = None,
     ) -> int:
         import dataclasses
 
-        barcode_json = json.dumps(dataclasses.asdict(barcode_data)) if barcode_data else "{}"
+        product_info = _sanitize_json_value(product_info) or {}
+        if barcode_data is not None:
+            barcode_dict = _sanitize_json_value(dataclasses.asdict(barcode_data))
+        else:
+            barcode_dict = {}
+
+        barcode_json = json.dumps(barcode_dict, ensure_ascii=False)
         product_json = json.dumps(product_info, ensure_ascii=False)
 
         raw_blob: dict[str, Any] = {}
-        if barcode_data:
-            raw_blob["barcode_data"] = dataclasses.asdict(barcode_data)
+        if barcode_dict:
+            raw_blob["barcode_data"] = barcode_dict
         if product_info:
             raw_blob["product_info"] = product_info
         raw_json = json.dumps(raw_blob, ensure_ascii=False)
 
-        part_number = product_info.get("manufacturer_product_number") or raw_text
+        raw_text = _sanitize_text(raw_text)
+        part_number = _sanitize_text(self._resolve_part_number(product_info, barcode_data, raw_text))
         supplier = ""
         if barcode_data:
-            supplier = barcode_data.supplier_part_number or ""
-        category = (product_info.get("category") or {}).get("Name", "")
-        product_url = product_info.get("product_url") or ""
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            supplier = _sanitize_text(barcode_data.supplier_part_number or "")
+        category = _sanitize_text((product_info.get("category") or {}).get("Name", ""))
+        product_url = _sanitize_text(product_info.get("product_url") or "")
+        timestamp = timestamp or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         cur = self._conn().execute(
             """
@@ -104,10 +157,11 @@ class Database:
         product_info: dict[str, Any],
         quantity_on_hand: int,
     ) -> bool:
+        product_info = _sanitize_json_value(product_info) or {}
         product_json = json.dumps(product_info, ensure_ascii=False)
-        part_number = product_info.get("manufacturer_product_number") or ""
-        category = (product_info.get("category") or {}).get("Name", "")
-        product_url = product_info.get("product_url") or ""
+        part_number = _sanitize_text(self._resolve_part_number(product_info, None, ""))
+        category = _sanitize_text((product_info.get("category") or {}).get("Name", ""))
+        product_url = _sanitize_text(product_info.get("product_url") or "")
         cur = self._conn().execute(
             """
             UPDATE scans

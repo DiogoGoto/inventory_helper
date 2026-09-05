@@ -152,6 +152,7 @@ def _parse_quantity(value: str | None) -> int | None:
 
 
 def _normalize_iso_control_characters(value: str) -> str:
+   value = value.replace("@d029", "\x1d").replace("@d030", "\x1e").replace("@d004", "\x04")
    return value.translate(
       {
          ord("\u241d"): "\x1d",
