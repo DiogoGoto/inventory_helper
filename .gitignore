@@ -4,3 +4,4 @@ __pycache__/
 .env
 inventory_scanner.egg-info/
 *.json
+scanned_results/
